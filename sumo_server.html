@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUMO Server - سيرفر سومو</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon: #00e5ff;
+    --neon2: #7c4dff;
+    --glow: rgba(0,229,255,0.3);
+    --bg: #030a0f;
+    --card: rgba(0,229,255,0.04);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: #e0f7fa;
+    font-family: 'Tajawal', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--neon);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    mix-blend-mode: screen;
+    transition: transform 0.1s;
+    box-shadow: 0 0 20px var(--neon), 0 0 40px var(--neon);
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(0,229,255,0.5);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.15s ease;
+  }
+
+  /* BG grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    z-index: 0;
+  }
+
+  /* Noise overlay */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    text-align: center;
+    padding: 2rem;
+    overflow: hidden;
+  }
+
+  .hero-orb {
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,77,255,0.15) 0%, rgba(0,229,255,0.08) 40%, transparent 70%);
+    border-radius: 50%;
+    animation: pulse 4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.1); opacity: 1; }
+  }
+
+  .logo-wrap {
+    position: relative;
+    margin-bottom: 2rem;
+    animation: floatUp 1s ease both;
+  }
+
+  .logo-ring {
+    width: 130px; height: 130px;
+    border-radius: 50%;
+    border: 2px solid var(--neon);
+    box-shadow: 0 0 30px var(--neon), inset 0 0 30px rgba(0,229,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    animation: spin-ring 8s linear infinite;
+    position: relative;
+  }
+
+  @keyframes spin-ring {
+    from { box-shadow: 0 0 30px var(--neon), inset 0 0 30px rgba(0,229,255,0.1), 0 0 0 0 var(--neon2); }
+    50% { box-shadow: 0 0 50px var(--neon2), inset 0 0 30px rgba(124,77,255,0.15), 0 0 60px rgba(124,77,255,0.2); }
+    to { box-shadow: 0 0 30px var(--neon), inset 0 0 30px rgba(0,229,255,0.1), 0 0 0 0 var(--neon2); }
+  }
+
+  .logo-ring img {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .logo-ring .logo-fallback {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon);
+  }
+
+  h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2.5rem, 8vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, var(--neon) 0%, #fff 50%, var(--neon2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    animation: floatUp 1s 0.2s ease both;
+    margin-bottom: 0.5rem;
+  }
+
+  .tagline {
+    font-size: 1.3rem;
+    color: rgba(224,247,250,0.6);
+    font-weight: 300;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    animation: floatUp 1s 0.4s ease both;
+    margin-bottom: 2.5rem;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 2.5rem;
+    margin-bottom: 3rem;
+    animation: floatUp 1s 0.6s ease both;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon);
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: rgba(224,247,250,0.4);
+    text-transform: uppercase;
+    margin-top: 0.2rem;
+  }
+
+  .btn-join {
+    display: inline-block;
+    padding: 1rem 3rem;
+    background: linear-gradient(135deg, var(--neon), var(--neon2));
+    color: #000;
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    text-decoration: none;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    animation: floatUp 1s 0.8s ease both;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 30px rgba(0,229,255,0.4);
+    cursor: none;
+  }
+
+  .btn-join::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.3), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .btn-join:hover {
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: 0 0 60px rgba(0,229,255,0.7);
+  }
+  .btn-join:hover::before { opacity: 1; }
+
+  .btn-donate {
+    display: inline-block;
+    padding: 1rem 3rem;
+    background: transparent;
+    color: #ffd700;
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    text-decoration: none;
+    border-radius: 4px;
+    border: 2px solid #ffd700;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    box-shadow: 0 0 20px rgba(255,215,0,0.25);
+    cursor: none;
+  }
+
+  .btn-youtube {
+    display: inline-block;
+    padding: 1rem 3rem;
+    background: transparent;
+    color: #ff4444;
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    text-decoration: none;
+    border-radius: 4px;
+    border: 2px solid #ff4444;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    box-shadow: 0 0 20px rgba(255,68,68,0.25);
+    cursor: none;
+  }
+
+  .btn-youtube:hover {
+    transform: translateY(-3px) scale(1.03);
+    background: rgba(255,68,68,0.1);
+    box-shadow: 0 0 50px rgba(255,68,68,0.5);
+  }
+
+  .btn-donate:hover {
+    transform: translateY(-3px) scale(1.03);
+    background: rgba(255,215,0,0.1);
+    box-shadow: 0 0 50px rgba(255,215,0,0.5);
+  }
+
+  @keyframes floatUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== SCROLL INDICATOR ===== */
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    animation: floatUp 1s 1.2s ease both;
+    color: rgba(224,247,250,0.3);
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+  }
+
+  .scroll-hint .line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--neon), transparent);
+    animation: extend 1.5s ease-in-out infinite;
+  }
+
+  @keyframes extend {
+    0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
+    50% { transform: scaleY(1); opacity: 1; }
+  }
+
+  /* ===== SECTIONS ===== */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 6rem 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 5px;
+    color: var(--neon);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+    opacity: 0.7;
+  }
+
+  h2 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 3rem;
+    color: #fff;
+  }
+
+  h2 span {
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon);
+  }
+
+  /* ===== CHANNELS GRID ===== */
+  .channels-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1.2rem;
+  }
+
+  .category {
+    background: var(--card);
+    border: 1px solid rgba(0,229,255,0.1);
+    border-radius: 8px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .category::before {
+    content: '';
+    position: absolute; top: 0; right: 0;
+    width: 60px; height: 2px;
+    background: var(--neon);
+    transition: width 0.3s;
+  }
+
+  .category:hover {
+    border-color: rgba(0,229,255,0.4);
+    transform: translateY(-4px);
+  }
+
+  .category:hover::before { width: 100%; }
+
+  .cat-icon {
+    font-size: 1.8rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .cat-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: var(--neon);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .channel-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .channel-list li {
+    font-size: 0.85rem;
+    color: rgba(224,247,250,0.6);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .channel-list li::before {
+    content: '#';
+    color: var(--neon);
+    opacity: 0.5;
+    font-size: 0.75rem;
+  }
+
+  /* ===== FEATURES ===== */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .feature-card {
+    padding: 2rem;
+    border: 1px solid rgba(124,77,255,0.2);
+    border-radius: 8px;
+    background: rgba(124,77,255,0.04);
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .feature-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--neon2), var(--neon));
+    border-radius: 0 0 8px 8px;
+    transform: scaleX(0);
+    transition: transform 0.3s;
+  }
+
+  .feature-card:hover { transform: translateY(-6px); border-color: rgba(124,77,255,0.5); }
+  .feature-card:hover::after { transform: scaleX(1); }
+
+  .feature-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .feature-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+    color: #fff;
+  }
+
+  .feature-desc {
+    font-size: 0.9rem;
+    color: rgba(224,247,250,0.5);
+    line-height: 1.7;
+  }
+
+  /* ===== CTA SECTION ===== */
+  .cta-section {
+    text-align: center;
+    padding: 8rem 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .cta-box {
+    max-width: 700px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid rgba(0,229,255,0.15);
+    border-radius: 16px;
+    padding: 4rem 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cta-box::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at top, rgba(0,229,255,0.06) 0%, transparent 60%);
+  }
+
+  .cta-box h2 { margin-bottom: 1rem; }
+
+  .cta-box p {
+    color: rgba(224,247,250,0.5);
+    margin-bottom: 2.5rem;
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+
+  /* ===== FOOTER ===== */
+  footer {
+    border-top: 1px solid rgba(0,229,255,0.06);
+    text-align: center;
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+    color: rgba(224,247,250,0.2);
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+  }
+
+  /* ===== DIVIDER ===== */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0,229,255,0.3), transparent);
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+  }
+
+  /* Floating particles */
+  .particles {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--neon);
+    border-radius: 50%;
+    animation: float-particle linear infinite;
+    opacity: 0;
+  }
+
+  @keyframes float-particle {
+    0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.3; }
+    100% { transform: translateY(-10vh) translateX(var(--drift)); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<div class="particles" id="particles"></div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-orb"></div>
+
+  <div class="logo-wrap">
+    <div class="logo-ring">
+      <span class="logo-fallback">S</span>
+    </div>
+  </div>
+
+  <h1>SUMO</h1>
+  <p class="tagline">سيرفر الديسكورد الأقوى</p>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-num">54+</div>
+      <div class="stat-label">عضو</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">5</div>
+      <div class="stat-label">تصنيفات</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">24/7</div>
+      <div class="stat-label">نشط</div>
+    </div>
+  </div>
+
+  <a href="https://discord.gg/4NZEquvm" target="_blank" class="btn-join">← انضم الآن</a>
+
+  <div class="scroll-hint">
+    <div class="line"></div>
+    <span>SCROLL</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- CHANNELS -->
+<section>
+  <p class="section-label">CHANNELS — القنوات</p>
+  <h2>استكشف <span>القنوات</span></h2>
+
+  <div class="channels-grid">
+    <div class="category">
+      <div class="cat-icon">🖥️</div>
+      <div class="cat-name">SERVER INFO</div>
+      <ul class="channel-list">
+        <li>welcome — الترحيب</li>
+        <li>rules — القوانين</li>
+        <li>levels — المستويات</li>
+        <li>server-news — أخبار السيرفر</li>
+        <li>roles — الرتب</li>
+      </ul>
+    </div>
+
+    <div class="category">
+      <div class="cat-icon">📡</div>
+      <div class="cat-name">CHANNEL INFO</div>
+      <ul class="channel-list">
+        <li>SUMO Accounts</li>
+        <li>channel-news — أخبار</li>
+        <li>YouTube</li>
+        <li>Kick / Twitch</li>
+        <li>TikTok</li>
+        <li>LIVE — بث مباشر</li>
+      </ul>
+    </div>
+
+    <div class="category">
+      <div class="cat-icon">💬</div>
+      <div class="cat-name">GENERAL CHAT</div>
+      <ul class="channel-list">
+        <li>general-chat — الدردشة</li>
+        <li>pics-clips — صور</li>
+        <li>GIF</li>
+        <li>MEMES — الميمز</li>
+        <li>bot-commands — أوامر</li>
+      </ul>
+    </div>
+
+    <div class="category">
+      <div class="cat-icon">🎮</div>
+      <div class="cat-name">EVENTS</div>
+      <ul class="channel-list">
+        <li>games-news — أخبار الألعاب</li>
+        <li>games — الألعاب</li>
+        <li>Blox Fruits</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FEATURES -->
+<section>
+  <p class="section-label">FEATURES — المميزات</p>
+  <h2>لماذا تختار <span>سيرفر سومو</span>؟</h2>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🏆</div>
+      <div class="feature-title">نظام المستويات والرتب</div>
+      <div class="feature-desc">تقدّم في السيرفر واكسب رتبًا مميزة كلما أصبحت أكثر نشاطًا</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <div class="feature-title">بث مباشر وإشعارات</div>
+      <div class="feature-desc">لا تفوّت أي بث على YouTube وTwitch وKick وTikTok</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎮</div>
+      <div class="feature-title">أحداث الألعاب</div>
+      <div class="feature-desc">فعاليات ومسابقات منتظمة في ألعاب مثل Blox Fruits وغيرها</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <div class="feature-title">بوتات ذكية</div>
+      <div class="feature-desc">أوامر بوت قوية لإدارة وتسلية الأعضاء على مدار الساعة</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🌐</div>
+      <div class="feature-title">مجتمع نشط</div>
+      <div class="feature-desc">أكثر من 54 عضو نشط يتشاركون الصور والميمز والنقاشات يوميًا</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔒</div>
+      <div class="feature-title">قوانين واضحة</div>
+      <div class="feature-desc">بيئة محترمة وآمنة للجميع مع إدارة متيقظة وعادلة</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-section">
+  <div class="cta-box">
+    <p class="section-label">JOIN NOW — انضم الآن</p>
+    <h2>مستعد لتكون جزءًا من <span>سومو</span>؟</h2>
+    <p>انضم إلى مجتمعنا المتنامي وكن جزءًا من المغامرة.<br>الترحيب ينتظرك!</p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+      <a href="https://discord.gg/4NZEquvm" target="_blank" class="btn-join">← انضم للسيرفر</a>
+      <a href="https://www.youtube.com/@sumo_DR3" target="_blank" class="btn-youtube">▶ قناة يوتيوب</a>
+      <a href="https://streamlabs.com/sl_id_0bc89408-cc94-3d46-a0e4-899e0e0ed810/tip" target="_blank" class="btn-donate">💛 تبرّع للسيرفر</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  SUMO DISCORD SERVER &nbsp;·&nbsp; 2025 &nbsp;·&nbsp; جميع الحقوق محفوظة
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx - 6 + 'px';
+    cursor.style.top = my - 6 + 'px';
+  });
+
+  function animateRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx - 18 + 'px';
+    ring.style.top = ry - 18 + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  document.querySelectorAll('a, .category, .feature-card').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.transform = 'scale(2.5)'; ring.style.transform = 'scale(1.5)'; });
+    el.addEventListener('mouseleave', () => { cursor.style.transform = 'scale(1)'; ring.style.transform = 'scale(1)'; });
+  });
+
+  // Particles
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `
+      left: ${Math.random() * 100}%;
+      animation-duration: ${8 + Math.random() * 15}s;
+      animation-delay: ${Math.random() * 10}s;
+      --drift: ${(Math.random() - 0.5) * 200}px;
+      opacity: 0;
+      background: ${Math.random() > 0.5 ? 'var(--neon)' : 'var(--neon2)'};
+      box-shadow: 0 0 6px ${Math.random() > 0.5 ? 'var(--neon)' : 'var(--neon2)'};
+    `;
+    container.appendChild(p);
+  }
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.animation = 'floatUp 0.8s ease forwards';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.category, .feature-card').forEach((el, i) => {
+    el.style.opacity = '0';
+    el.style.animationDelay = `${i * 0.08}s`;
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
